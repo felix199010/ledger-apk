@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记账</title>
+<style>
+:root{--bg:#071122;--panel:rgba(9,19,37,.72);--line:rgba(255,255,255,.12);--text:#e8eef8;--muted:rgba(232,238,248,.6);--primary:#12a4a0;--expense:#ff8a8a;--income:#37d39b}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:radial-gradient(1200px 600px at 20% -10%,#12305a 0%,transparent 60%),radial-gradient(1000px 500px at 100% 0%,#0d3a45 0%,transparent 55%),var(--bg);color:var(--text);font:13px/1.5 "Microsoft YaHei","PingFang SC","Helvetica Neue",Arial,sans-serif;min-height:100vh}
+.fl-app{max-width:1320px;margin:0 auto;padding:20px 20px 40px}.fl-app [hidden]{display:none!important}
+.fl-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.fl-heading h1{margin:0;font-size:20px;font-weight:600;letter-spacing:1px}.fl-heading p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.fl-actions{display:flex;flex-wrap:wrap;gap:8px}
+.fl-btn{border-radius:4px;font-size:12px;padding:7px 12px;cursor:pointer;font-family:inherit;line-height:1.4}
+.fl-btn-primary{background:var(--primary);border:1px solid var(--primary);color:#fff}.fl-btn-primary:hover{background:#0c8b88;border-color:#0c8b88}
+.fl-btn-ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text)}.fl-btn-ghost:hover{background:rgba(255,255,255,.14)}
+.fl-btn-danger{background:transparent;border:1px solid rgba(255,118,118,.5);color:#ff9494}.fl-btn-danger:hover{background:rgba(255,118,118,.12)}
+.fl-btn-mini{padding:3px 8px;font-size:11px}
+.fl-panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:14px;min-width:0}
+.fl-panel-head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.fl-panel-head h2{margin:0;font-size:14px;font-weight:600}.fl-panel-note{font-size:11px;color:var(--muted)}
+.fl-hint{margin:8px 0 0;font-size:11px;color:var(--muted);min-height:16px}.fl-hint.ok{color:var(--income)}.fl-hint.warn{color:var(--expense)}
+.fl-field{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);min-width:0}
+.fl-field input,.fl-field select{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);border-radius:4px;padding:7px 9px;font:12px/1.4 inherit;font-family:inherit;min-width:0;width:100%}
+.fl-field input:focus,.fl-field select:focus{outline:none;border-color:var(--primary)}
+.fl-field input::placeholder{color:rgba(232,238,248,.35)}.fl-field select option{background:#0d1c33;color:var(--text)}
+.fl-inline{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.fl-inline input{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);border-radius:4px;padding:4px 6px;font-family:inherit;font-size:11px}
+.fl-inline input::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.6}
+.fl-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.fl-kpi{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.fl-kpi span{font-size:11px;color:var(--muted)}.fl-kpi strong{font-size:22px;font-weight:600;letter-spacing:.5px;white-space:nowrap}
+.fl-kpi:nth-child(1) strong{color:var(--expense)}.fl-kpi:nth-child(2) strong{color:var(--income)}.fl-kpi small{font-size:10px;color:var(--muted)}
+.fl-charts{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}.fl-charts .fl-panel{margin-bottom:14px}.fl-chart{width:100%;height:260px}
+.fl-year-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.fl-year-kpi{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.fl-year-kpi span{font-size:11px;color:var(--muted)}.fl-year-kpi strong{font-size:18px;font-weight:600;color:var(--expense);white-space:nowrap}
+.fl-year-kpi small{font-size:10px;color:var(--muted)}
+.fl-subtitle{font-size:12px;color:var(--muted);margin-bottom:6px}.fl-chart-year{height:250px}
+.fl-year-tbl{min-width:420px}.fl-year-tbl td{font-size:11px;padding:6px 10px}
+@media(max-width:900px){.fl-year-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.fl-year-kpis{grid-template-columns:repeat(2,1fr)}.fl-chart-year{height:230px}}
+.fl-entry form{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:12px;align-items:end}
+.fl-field-wide{grid-column:span 2}.fl-form-actions{display:flex;gap:8px;align-items:center}
+.fl-filters{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr)) auto;gap:10px;align-items:end;margin-bottom:12px}
+.fl-table-wrap{width:100%;overflow-x:auto}.fl-table{width:100%;border-collapse:collapse;min-width:680px}
+.fl-table th,.fl-table td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:12px}
+.fl-table th{color:var(--muted);font-weight:500;background:rgba(255,255,255,.03);white-space:nowrap}
+.fl-table tbody tr:hover{background:rgba(255,255,255,.04)}
+.fl-table .fl-amount-expense{color:var(--expense);font-weight:600}.fl-table .fl-amount-income{color:var(--income);font-weight:600}
+.fl-empty{text-align:center;color:var(--muted);padding:26px 0}
+@media(max-width:900px){.fl-charts{grid-template-columns:1fr}.fl-kpis{grid-template-columns:repeat(2,1fr)}.fl-entry form{grid-template-columns:repeat(2,1fr)}.fl-filters{grid-template-columns:repeat(2,1fr)}.fl-field-wide{grid-column:span 2}}
+@media(max-width:560px){.fl-app{padding:12px 10px 30px}.fl-panel{padding:12px}.fl-kpis,.fl-entry form,.fl-filters{grid-template-columns:1fr}.fl-field-wide{grid-column:span 1}.fl-chart{height:230px}.fl-kpi strong{font-size:18px}.fl-actions .fl-btn{flex:1 1 40%}}
+</style>
+</head>
+<body>
+<div class="fl-app">
+<header class="fl-header">
+<div class="fl-heading"><h1>记账</h1><p>收支逐笔记录，水电气按普通分类录入</p></div>
+<div class="fl-actions">
+<button type="button" class="fl-btn fl-btn-primary" id="btnExportCsv">导出 CSV</button>
+<button type="button" class="fl-btn fl-btn-ghost" id="btnExportJson">备份 JSON</button>
+<button type="button" class="fl-btn fl-btn-ghost" id="btnImportJson">导入 JSON</button>
+<button type="button" class="fl-btn fl-btn-danger" id="btnClear">清空数据</button>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+</div>
+</header>
+
+<section class="fl-kpis" aria-label="本月统计">
+<div class="fl-kpi"><span>本月支出</span><strong id="kpiExpense">¥0.00</strong><small>全部支出分类</small></div>
+<div class="fl-kpi"><span>本月收入</span><strong id="kpiIncome">¥0.00</strong><small>全部收入来源</small></div>
+<div class="fl-kpi"><span>本月结余</span><strong id="kpiBalance">¥0.00</strong><small>收入 − 支出</small></div>
+<div class="fl-kpi"><span>本月笔数</span><strong id="kpiCount">0</strong><small>含全部收支记录</small></div>
+</section>
+
+<section class="fl-charts">
+<div class="fl-panel"><div class="fl-panel-head"><h2>每日支出趋势</h2><label class="fl-inline">统计月份 <input type="month" id="statMonth"></label></div><div id="trendChart" class="fl-chart"></div></div>
+<div class="fl-panel"><div class="fl-panel-head"><h2>支出分类占比</h2><span class="fl-panel-note" id="pieNote">按选中月份</span></div><div id="pieChart" class="fl-chart"></div></div>
+</section>
+
+<section class="fl-panel" aria-labelledby="yearTitle">
+<div class="fl-panel-head"><h2 id="yearTitle">年度支出汇总</h2><label class="fl-inline">统计年份 <select id="statYear"></select></label></div>
+<div class="fl-year-kpis">
+<div class="fl-year-kpi"><span>全年支出</span><strong id="yrTotal">¥0.00</strong></div>
+<div class="fl-year-kpi"><span>月均支出</span><strong id="yrAvg">¥0.00</strong></div>
+<div class="fl-year-kpi"><span>最高月支出</span><strong id="yrMax">¥0.00</strong><small id="yrMaxMonth">—</small></div>
+<div class="fl-year-kpi"><span>支出笔数</span><strong id="yrCount">0</strong></div>
+</div>
+<div class="fl-charts">
+<div><div class="fl-subtitle">月度支出趋势（元）</div><div id="yearBar" class="fl-chart fl-chart-year"></div></div>
+<div><div class="fl-subtitle">年度支出分类占比</div><div id="yearDonut" class="fl-chart fl-chart-year"></div></div>
+</div>
+<div class="fl-table-wrap"><table class="fl-table fl-year-tbl"><thead><tr><th>月份</th><th>支出</th><th>占全年</th><th>笔数</th></tr></thead><tbody id="yearBody"></tbody></table></div>
+</section>
+
+<section class="fl-panel fl-entry" aria-labelledby="entryTitle">
+<div class="fl-panel-head"><h2 id="entryTitle">记一笔</h2><span class="fl-panel-note" id="formMode">新增记录</span></div>
+<form id="txForm" novalidate>
+<label class="fl-field">类型<select id="txType"><option value="expense">支出</option><option value="income">收入</option></select></label>
+<label class="fl-field">分类<select id="txCategory"></select></label>
+<label class="fl-field" id="txCustomWrap" hidden>自定义分类<input type="text" id="txCustom" maxlength="20" placeholder="如：宠物用品"></label>
+<label class="fl-field">金额（元）<input type="number" id="txAmount" min="0.01" step="0.01" placeholder="0.00" required></label>
+<label class="fl-field">日期<input type="date" id="txDate" required></label>
+<label class="fl-field fl-field-wide">备注<input type="text" id="txNote" maxlength="80" placeholder="选填，如：超市采购"></label>
+<div class="fl-form-actions"><button type="submit" class="fl-btn fl-btn-primary" id="txSubmit">保存记录</button><button type="button" class="fl-btn fl-btn-ghost" id="txReset">重置</button></div>
+</form>
+<p class="fl-hint" id="formHint" role="status"></p>
+</section>
+
+<section class="fl-panel" aria-labelledby="listTitle">
+<div class="fl-panel-head"><h2 id="listTitle">收支明细</h2><span class="fl-panel-note" id="listSummary">共 0 笔</span></div>
+<div class="fl-filters">
+<label class="fl-field">从<input type="date" id="flFrom"></label>
+<label class="fl-field">到<input type="date" id="flTo"></label>
+<label class="fl-field">类型<select id="flType"><option value="">全部</option><option value="expense">支出</option><option value="income">收入</option></select></label>
+<label class="fl-field">分类<select id="flCategory"><option value="">全部分类</option></select></label>
+<label class="fl-field fl-field-wide">搜索<input type="search" id="flKeyword" placeholder="备注 / 金额 / 分类"></label>
+<button type="button" class="fl-btn fl-btn-ghost" id="flReset">重置筛选</button>
+</div>
+<div class="fl-table-wrap"><table class="fl-table"><thead><tr><th>日期</th><th>类型</th><th>分类</th><th>金额</th><th>备注</th><th>操作</th></tr></thead><tbody id="txBody"></tbody></table></div>
+</section>
+</div>
+<script>
+(function(){
+'use strict';
+var KEY='ledger_records_v1', OLD_KEY='family_ledger_records_v1';
+var CAT={
+ expense:['餐饮','买菜','水费','电费','燃气费','宽带费','手机话费','购物','买玩具','交通','高速费','汽车加油','居住','娱乐','医疗','人情','学习','其他'],
+ income:['工资','奖金','理财','兼职','红包','其他']
+};
+var editingId=null;
+function $(id){return document.getElementById(id)}
+function pad(n){return n<10?'0'+n:String(n)}
+function r2(n){return Math.round((Number(n)||0)*100)/100}
+function money(n){return '¥'+r2(n).toFixed(2)}
+function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function month(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)}
+function isDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;var d=new Date(s);return !isNaN(d.getTime())&&month(d)===s.slice(0,7)}
+function valid(r){return r&&typeof r.id==='string'&&(r.type==='expense'||r.type==='income')&&isFinite(Number(r.amount))&&Number(r.amount)>0&&isDate(r.date)}
+function hint(el,msg,ok,warn){el.textContent=msg||'';el.className='fl-hint'+(ok?' ok':warn?' warn':'')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+function load(){
+ var raw=localStorage.getItem(KEY);
+ if(raw===null&&localStorage.getItem(OLD_KEY)!==null){
+  try{
+   var old=JSON.parse(localStorage.getItem(OLD_KEY));
+   var moved=(Array.isArray(old)?old:[]).filter(function(x){return valid(x)&&!x.fixed}).map(function(x){
+    return {id:x.id,type:x.type,category:x.category==='固定消费'?'其他':x.category,amount:x.amount,date:x.date,note:x.note||''};
+   });
+   save(moved); return moved;
+  }catch(e){}
+ }
+ try{var a=raw?JSON.parse(raw):[];return Array.isArray(a)?a.filter(valid):[]}catch(e){return []}
+}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){hint($('formHint'),'保存失败：请用本地 HTTP 服务打开',false,true);return false}}
+
+function seed(){
+ if(localStorage.getItem(KEY)!==null)return;
+ var m=month(),p=month(new Date(new Date().getFullYear(),new Date().getMonth()-1,1));
+ var rows=[
+  ['expense','水费',52,m+'-02','水费'],['expense','电费',168,m+'-03','电费'],
+  ['expense','燃气费',40,m+'-04','燃气费'],['expense','买菜',96.5,m+'-05','周末采购'],
+  ['expense','宽带费',89,m+'-06','月度宽带'],['expense','手机话费',58,m+'-07','话费充值'],
+  ['expense','交通',45,m+'-09','地铁与打车'],['income','工资',12000,m+'-10','本月工资'],
+  ['expense','餐饮',312,p+'-08','上月餐饮'],['income','工资',12000,p+'-10','上月工资']
+ ];
+ save(rows.map(function(s,i){return {id:'seed_'+Date.now()+'_'+i,type:s[0],category:s[1],amount:s[2],date:s[3],note:s[4]}}));
+}
+
+function allCats(){
+ var a=[];['expense','income'].forEach(function(t){CAT[t].forEach(function(c){if(a.indexOf(c)<0)a.push(c)})});
+ load().forEach(function(r){if(r.category&&a.indexOf(r.category)<0)a.push(r.category)});
+ return a;
+}
+function fillCats(){
+ var prev=$('flCategory').value,a=allCats();
+ $('flCategory').innerHTML='<option value="">全部分类</option>'+a.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('');
+ $('flCategory').value=a.indexOf(prev)>=0?prev:'';
+ upCats();
+}
+function upCats(){
+ var list=CAT[$('txType').value]||[];
+ $('txCategory').innerHTML=list.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('');
+ tog();
+}
+function tog(){$('txCustomWrap').hidden=$('txCategory').value!=='其他'}
+
+function stats(m){
+ var list=load().filter(function(r){return r.date.indexOf(m)===0}),e=0,i=0;
+ list.forEach(function(r){var a=Number(r.amount)||0;if(r.type==='income')i+=a;else e+=a});
+ return {expense:r2(e),income:r2(i),balance:r2(i-e),count:list.length,list:list};
+}
+function renderKpi(m){var s=stats(m);$('kpiExpense').textContent=money(s.expense);$('kpiIncome').textContent=money(s.income);$('kpiBalance').textContent=money(s.balance);$('kpiCount').textContent=s.count}
+
+function charts(m){
+ var s=stats(m),byDate={},byCat={};
+ s.list.forEach(function(r){var a=Number(r.amount)||0;if(r.type==='expense'){byDate[r.date]=(byDate[r.date]||0)+a;byCat[r.category]=(byCat[r.category]||0)+a}});
+ var dates=Object.keys(byDate).sort(),vals=dates.map(function(d){return r2(byDate[d])});
+ drawBars($('trendChart'),dates,vals);
+ var pd=Object.keys(byCat).map(function(k){return {name:k,value:r2(byCat[k])}}).sort(function(x,y){return y.value-x.value});
+ drawDonut($('pieChart'),pd);
+ $('pieNote').textContent=m+' 支出 '+money(s.expense);
+}
+function drawBars(el,dates,vals){
+ var W=Math.max(el.clientWidth||620,320),H=260,L=52,R=14,T=22,B=34,iw=W-L-R,ih=H-T-B;
+ var max=Math.max.apply(null,vals.concat([1])),step=iw/Math.max(dates.length,1),bw=Math.min(34,step*0.62);
+ var out='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:'+H+'px" preserveAspectRatio="none">';
+ for(var i=0;i<=4;i++){
+  var y=T+ih-ih*i/4,v=max*i/4;
+  out+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="rgba(255,255,255,.09)"/>';
+  out+='<text x="'+(L-6)+'" y="'+(y+4)+'" fill="rgba(232,238,248,.6)" font-size="10" text-anchor="end">'+Math.round(v)+'</text>';
+ }
+ var show=dates.length<=18;
+ dates.forEach(function(d,i){
+  var h=Math.max(vals[i]/max*ih,vals[i]>0?2:0),x=L+step*i+(step-bw)/2,y=T+ih-h;
+  out+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" fill="#12a4a0"><title>'+d+' '+money(vals[i])+'</title></rect>';
+  if(show)out+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(y-5).toFixed(1)+'" fill="#dce5f2" font-size="10" text-anchor="middle">'+money(vals[i])+'</text>';
+  out+='<text x="'+(L+step*i+step/2).toFixed(1)+'" y="'+(H-12)+'" fill="rgba(232,238,248,.6)" font-size="10" text-anchor="middle">'+d.slice(5)+'</text>';
+ });
+ out+='</svg>';
+ el.innerHTML=out;
+}
+function drawDonut(el,data,emptyMsg){
+ var total=data.reduce(function(a,b){return a+b.value},0);
+ var wide=(el.clientWidth||360)>=420;
+ var W=wide?520:360,H=250,cx=wide?150:180,cy=118,r=88,ir=52;
+ var colors=['#12a4a0','#ff8a8a','#ffd479','#6aa9ff','#a78bfa','#4dd0b1','#ff9f68','#9ea9bb'];
+ var out='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:'+H+'px" preserveAspectRatio="xMidYMid meet">';
+ if(!total){out+='<text x="'+cx+'" y="'+cy+'" fill="rgba(232,238,248,.6)" font-size="12" text-anchor="middle">'+(emptyMsg||'本月无支出')+'</text></svg>';el.innerHTML=out;return}
+ var a0=-Math.PI/2;
+ data.forEach(function(d,i){
+  var a1=a0+d.value/total*Math.PI*2,large=(a1-a0)>Math.PI?1:0;
+  var x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+  var x2=cx+ir*Math.cos(a1),y2=cy+ir*Math.sin(a1),x3=cx+ir*Math.cos(a0),y3=cy+ir*Math.sin(a0);
+  out+='<path d="M'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+r+' '+r+' 0 '+large+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2)+' L'+x2.toFixed(2)+' '+y2.toFixed(2)+' A'+ir+' '+ir+' 0 '+large+' 0 '+x3.toFixed(2)+' '+y3.toFixed(2)+' Z" fill="'+colors[i%colors.length]+'"><title>'+esc(d.name)+' '+money(d.value)+'</title></path>';
+  a0=a1;
+ });
+ out+='<text x="'+cx+'" y="'+(cy+3)+'" fill="#e8eef8" font-size="13" font-weight="600" text-anchor="middle">'+money(total)+'</text>';
+ var lx=wide?270:14,ly=wide?30:184;
+ data.forEach(function(d,i){
+  var yy=ly+i*20;
+  out+='<rect x="'+lx+'" y="'+(yy-9)+'" width="9" height="9" fill="'+colors[i%colors.length]+'"/>';
+  out+='<text x="'+(lx+14)+'" y="'+yy+'" fill="rgba(232,238,248,.75)" font-size="11">'+esc(d.name)+' '+(d.value/total*100).toFixed(1)+'%</text>';
+ });
+ out+='</svg>';
+ el.innerHTML=out;
+}
+function years(){
+ var a={};load().forEach(function(r){if(/^\d{4}-/.test(r.date))a[r.date.slice(0,4)]=1});
+ a[String(new Date().getFullYear())]=1;return Object.keys(a).sort().reverse();
+}
+function fillYears(){
+ var sel=$('statYear'),prev=sel.value,ys=years();if(ys.indexOf(prev)<0)prev=ys[0];
+ sel.innerHTML=ys.map(function(y){return '<option value="'+esc(y)+'">'+esc(y)+' 年</option>'}).join('');sel.value=prev;
+}
+function yearStats(y){
+ var months=[],counts=[],cats={},total=0,cnt=0,i;
+ for(i=0;i<12;i++){months.push(0);counts.push(0)}
+ load().forEach(function(r){
+  if(r.type!=='expense'||r.date.indexOf(y+'-')!==0)return;
+  var a=Number(r.amount)||0,mi=parseInt(r.date.slice(5,7),10)-1;if(mi<0||mi>11)return;
+  months[mi]+=a;counts[mi]++;total+=a;cnt++;cats[r.category]=(cats[r.category]||0)+a;
+ });
+ months=months.map(function(v){return r2(v)});total=r2(total);
+ var max=Math.max.apply(null,months);
+ return {total:total,avg:r2(total/12),max:r2(max),maxMonth:max>0?(months.indexOf(max)+1)+' 月':'—',count:cnt,months:months,counts:counts,cats:cats};
+}
+function drawYearBars(el,vals){
+ var W=Math.max(el.clientWidth||620,320),H=250,L=48,R=12,T=20,B=32,iw=W-L-R,ih=H-T-B;
+ var max=Math.max.apply(null,vals.concat([1])),step=iw/12,bw=Math.min(30,step*.6),showVal=W>=520;
+ var out='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:'+H+'px" preserveAspectRatio="none">';
+ for(var i=0;i<=4;i++){
+  var y=T+ih-ih*i/4;
+  out+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="rgba(255,255,255,.09)"/>';
+  out+='<text x="'+(L-6)+'" y="'+(y+4)+'" fill="rgba(232,238,248,.6)" font-size="10" text-anchor="end">'+Math.round(max*i/4)+'</text>';
+ }
+ vals.forEach(function(v,i){
+  var h=Math.max(v/max*ih,v>0?2:0),x=L+step*i+(step-bw)/2,y=T+ih-h;
+  out+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" fill="#12a4a0"><title>'+(i+1)+' 月 '+money(v)+'</title></rect>';
+  if(showVal)out+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(y-5).toFixed(1)+'" fill="#dce5f2" font-size="10" text-anchor="middle">'+money(v)+'</text>';
+  out+='<text x="'+(L+step*i+step/2).toFixed(1)+'" y="'+(H-12)+'" fill="rgba(232,238,248,.6)" font-size="10" text-anchor="middle">'+(i+1)+'</text>';
+ });
+ out+='</svg>';el.innerHTML=out;
+}
+function renderYear(){
+ var y=$('statYear').value||String(new Date().getFullYear()),s=yearStats(y);
+ $('yrTotal').textContent=money(s.total);$('yrAvg').textContent=money(s.avg);
+ $('yrMax').textContent=money(s.max);$('yrMaxMonth').textContent=s.maxMonth;$('yrCount').textContent=s.count;
+ drawYearBars($('yearBar'),s.months);
+ var keys=Object.keys(s.cats).sort(function(a,b){return s.cats[b]-s.cats[a]}),top=keys.slice(0,8),data=top.map(function(k){return {name:k,value:r2(s.cats[k])}});
+ if(keys.length>8){var rest=0;keys.slice(8).forEach(function(k){rest+=s.cats[k]});data.push({name:'其余合计',value:r2(rest)})}
+ drawDonut($('yearDonut'),data,y+' 年无支出');
+ $('yearBody').innerHTML=s.months.map(function(v,i){
+  return '<tr><td>'+y+'-'+pad(i+1)+'</td><td class="fl-amount-expense">'+money(v)+'</td><td>'+(s.total?(v/s.total*100).toFixed(1):'0.0')+'%</td><td>'+s.counts[i]+'</td></tr>';
+ }).join('');
+}
+function filtered(){
+ var from=$('flFrom').value,to=$('flTo').value,t=$('flType').value,c=$('flCategory').value,k=$('flKeyword').value.trim().toLowerCase();
+ return load().filter(function(r){
+  if(from&&r.date<from)return false;if(to&&r.date>to)return false;
+  if(t&&r.type!==t)return false;if(c&&r.category!==c)return false;
+  if(k&&[r.date,r.category,r.note,r.amount,r.type].join(' ').toLowerCase().indexOf(k)<0)return false;
+  return true;
+ }).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+}
+function renderList(){
+ var l=filtered(),e=0,i=0;
+ l.forEach(function(r){if(r.type==='income')i+=Number(r.amount);else e+=Number(r.amount)});
+ $('listSummary').textContent='共 '+l.length+' 笔，支出 '+money(e)+'，收入 '+money(i);
+ if(!l.length){$('txBody').innerHTML='<tr><td colspan="6" class="fl-empty">没有符合条件的记录</td></tr>';return}
+ $('txBody').innerHTML=l.map(function(r){
+  var x=r.type==='expense';
+  return '<tr><td>'+r.date+'</td><td>'+(x?'支出':'收入')+'</td><td>'+esc(r.category)+'</td>'+
+   '<td class="'+(x?'fl-amount-expense':'fl-amount-income')+'">'+(x?'-':'+')+money(r.amount)+'</td>'+
+   '<td>'+esc(r.note||'')+'</td><td>'+
+   '<button type="button" class="fl-btn fl-btn-ghost fl-btn-mini" data-act="edit" data-id="'+esc(r.id)+'">编辑</button> '+
+   '<button type="button" class="fl-btn fl-btn-danger fl-btn-mini" data-act="del" data-id="'+esc(r.id)+'">删除</button></td></tr>';
+ }).join('');
+}
+function render(){var m=$('statMonth').value||month();renderKpi(m);charts(m);fillYears();renderYear();renderList()}
+function reset(){
+ editingId=null;$('txForm').reset();$('txType').value='expense';upCats();$('txCustom').value='';tog();
+ $('txDate').value=today();$('txSubmit').textContent='保存记录';$('formMode').textContent='新增记录';hint($('formHint'),'');
+}
+function edit(id){
+ var r=load().filter(function(x){return x.id===id})[0];if(!r)return;
+ editingId=id;$('txType').value=r.type;upCats();
+ if((CAT[r.type]||[]).indexOf(r.category)>=0){$('txCategory').value=r.category;$('txCustom').value=''}
+ else{$('txCategory').value='其他';$('txCustom').value=r.category}
+ tog();$('txAmount').value=r.amount;$('txDate').value=r.date;$('txNote').value=r.note||'';
+ $('txSubmit').textContent='更新记录';$('formMode').textContent='编辑中：'+id;
+ $('txForm').scrollIntoView({behavior:'smooth',block:'center'});hint($('formHint'),'');
+}
+function del(id){
+ var r=load().filter(function(x){return x.id===id})[0];if(!r)return;
+ if(!confirm('确认删除 '+r.date+' 的 '+r.category+' '+money(r.amount)+'？'))return;
+ save(load().filter(function(x){return x.id!==id}));if(editingId===id)reset();render();
+}
+function download(name,text,type){
+ if(window.AndroidFile&&typeof AndroidFile.saveFile==='function'){
+  try{
+   var bytes=new TextEncoder().encode(text);
+   var binary='';for(var i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+   AndroidFile.saveFile(name,btoa(binary),type);return;
+  }catch(e){hint($('formHint'),'导出失败：'+e.message,false,true);return}
+ }
+ var blob=new Blob([text],{type:type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+ setTimeout(function(){URL.revokeObjectURL(url)},1200);
+}
+function csv(){
+ var l=filtered(),head=['日期','类型','分类','金额(元)','备注'];
+ function cell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+ var lines=[head.map(cell).join(',')];
+ l.forEach(function(r){lines.push([r.date,r.type==='income'?'收入':'支出',r.category,r2(r.amount),r.note||''].map(cell).join(','))});
+ download('记账_'+today()+'.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');hint($('formHint'),'已导出 '+l.length+' 条',true);
+}
+function backup(){download('记账备份_'+today()+'.json',JSON.stringify({version:1,records:load()},null,2),'application/json');hint($('formHint'),'已备份 '+load().length+' 条',true)}
+function imp(file){
+ var fr=new FileReader();
+ fr.onload=function(){try{
+  var d=JSON.parse(fr.result);if(!d||!Array.isArray(d.records))throw new Error('文件不是有效的备份');
+  var a=d.records.filter(valid);if(!save(a))return;reset();fillCats();render();hint($('formHint'),'导入成功：'+a.length+' 条',true);
+ }catch(e){hint($('formHint'),'导入失败：'+e.message,false,true)}};
+ fr.onerror=function(){hint($('formHint'),'导入失败：无法读取文件',false,true)};
+ fr.readAsText(file);
+}
+function bind(){
+ $('txType').addEventListener('change',upCats);$('txCategory').addEventListener('change',tog);
+ $('txForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var a=parseFloat($('txAmount').value),d=$('txDate').value,c=$('txCategory').value;
+  if(!isFinite(a)||a<=0){hint($('formHint'),'金额必须大于 0',false,true);return}
+  if(!isDate(d)){hint($('formHint'),'请选择有效日期',false,true);return}
+  if(!c){hint($('formHint'),'请选择分类',false,true);return}
+  if(c==='其他'){c=$('txCustom').value.trim();if(!c){hint($('formHint'),'选择“其他”时请填写自定义分类',false,true);$('txCustom').focus();return}}
+  var arr=load(),p={type:$('txType').value,category:c,amount:r2(a),date:d,note:$('txNote').value.trim()};
+  if(editingId){
+   var idx=-1;for(var i=0;i<arr.length;i++)if(arr[i].id===editingId){idx=i;break}
+   if(idx<0){hint($('formHint'),'原记录已不存在',false,true);reset();return}
+   p.id=editingId;arr[idx]=p;
+  }else p.id='tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),arr.push(p);
+  if(!save(arr))return;
+  var was=!!editingId;reset();fillCats();render();hint($('formHint'),was?'已更新记录':'已保存记录',true);
+ });
+ $('txReset').addEventListener('click',reset);
+ ['flFrom','flTo','flType','flCategory','flKeyword'].forEach(function(id){$(id).addEventListener('input',renderList);$(id).addEventListener('change',renderList)});
+ $('flReset').addEventListener('click',function(){['flFrom','flTo','flType','flCategory','flKeyword'].forEach(function(id){$(id).value=''});renderList()});
+ $('statMonth').addEventListener('change',render);$('statYear').addEventListener('change',renderYear);
+ $('txBody').addEventListener('click',function(e){var b=e.target.closest('button[data-act]');if(!b)return;if(b.dataset.act==='edit')edit(b.dataset.id);else del(b.dataset.id)});
+ $('btnExportCsv').addEventListener('click',csv);$('btnExportJson').addEventListener('click',backup);
+ $('btnImportJson').addEventListener('click',function(){$('importFile').click()});
+ $('importFile').addEventListener('change',function(){if(this.files&&this.files[0])imp(this.files[0]);this.value=''});
+ $('btnClear').addEventListener('click',function(){if(!confirm('清空全部记录？不可恢复，建议先备份。'))return;save([]);reset();fillCats();render();hint($('formHint'),'已清空',true)});
+ var t=null;window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){charts($('statMonth').value||month());renderYear()},200)});
+}
+function init(){
+ seed();fillCats();$('statMonth').value=month();$('txDate').value=today();bind();render();
+}
+window.Ledger={getData:load,statsFor:stats,yearStats:yearStats,filtered:filtered,render:render};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+</body>
+</html>
